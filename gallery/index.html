@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pokémon Card Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly collector's binder, tidy and quick to scan
+   IDEA: a nine-pocket binder page
+   PICTURE: the card photos themselves, in a grid of pockets
+   COLOUR and TYPE: Pokédex red header, white pockets, ink text; Schibsted Grotesk
+   LAYOUT: sticky search bar, then pocket grid; tap a card for details */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#141414);--ink:light-dark(#141414,#f1f1ee);--card:light-dark(#fff,#222);--line:light-dark(#dcdcd6,#383838);--red:#e3350d;--muted:light-dark(#5d5d58,#a9a9a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:24px max(5vw,16px) 18px}
+h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
+header p{margin:6px 0 0;font-size:15px;opacity:.92}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px);display:flex;flex-wrap:wrap;gap:10px}
+input,select{font:16px inherit;font-family:inherit;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input{flex:1 1 220px}select{flex:0 1 auto}
+input:focus,select:focus,button:focus-visible,.pk:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.count{align-self:center;font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:18px max(5vw,16px) 48px;max-width:1400px;margin:auto}
+.pk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;text-align:left;color:inherit;font:inherit;display:flex;flex-direction:column;gap:6px}
+.pic{width:100%;aspect-ratio:3/4;border-radius:6px;background-color:#2a2a2a;background-repeat:no-repeat}
+.pk b{font-size:14px;line-height:1.25}.pk span{font-size:13px;color:var(--muted);line-height:1.3}
+.pk .v{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+.flag{color:var(--red)}
+.pw{position:relative}.pw .np{position:absolute;left:6px;top:6px;background:#ffde00;color:#141414;font-size:11px;font-weight:700;line-height:1.2;padding:3px 7px;border-radius:6px;pointer-events:none}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(860px,94vw);width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;padding:20px}
+.dl .pic{border-radius:10px}
+.dl h2{margin:0 0 8px;font-size:28px;line-height:1.1}
+.dl table{border-collapse:collapse;width:100%;font-size:15px}.dl td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}.dl td:first-child{color:var(--muted);width:40%}
+.dl a{color:var(--red);font-weight:600}
+.x{position:absolute;right:10px;top:8px;background:none;border:0;font-size:28px;color:var(--ink);min-width:44px;min-height:44px;cursor:pointer}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.btn.del{border-color:var(--red);color:var(--red)}.btn.go{background:var(--red);color:#fff;border-color:var(--red)}.btn:disabled{opacity:.5;cursor:not-allowed}.pk.gone{opacity:.45}
+.stage{position:relative;margin:0 auto;touch-action:none;user-select:none}.stage img{display:block;width:100%;height:auto;border-radius:8px}
+#box{position:absolute;border:3px solid #ffde00;box-shadow:0 0 0 9999px #0008;cursor:move;touch-action:none}
+#box .h{position:absolute;width:26px;height:26px;background:#ffde00;border:2px solid #141414;border-radius:50%;touch-action:none}
+#box .tl{left:-14px;top:-14px;cursor:nwse-resize}#box .br{right:-14px;bottom:-14px;cursor:nwse-resize}
+.ed{padding:20px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.ed img{-webkit-user-drag:none}dialog:has(.ed) .x{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.ed h2{margin:0 0 6px;font-size:24px}
+.pw{position:relative}.cb{position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:50%;border:0;background:#141414d9;color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.85;transition:opacity .15s,transform .15s}
+.cb:hover,.cb:focus-visible{opacity:1;transform:scale(1.08)}.dl .cb{width:48px;height:48px;top:10px;right:10px}
+@media(prefers-reduced-motion:reduce){.cb{transition:none}}
+.ff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ff .acts,.ff .ms{position:relative;flex:0 1 auto}.ms summary{list-style:none;font:16px inherit;font-family:inherit;padding:10px 34px 10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap;position:relative}
+.ms summary::-webkit-details-marker{display:none}.ms summary::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-70%) rotate(45deg)}
+.ms[open] summary{outline:3px solid var(--red);outline-offset:1px}.ms summary:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.msq{width:100%;box-sizing:border-box;margin:2px 0 6px;padding:8px 10px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--bg,transparent);color:var(--ink)}.opt[hidden]{display:none}
+.ms .menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:260px;max-width:min(340px,90vw);max-height:60vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0004;padding:6px}
+.opt{display:flex;align-items:center;gap:10px;padding:8px 10px;min-height:40px;border-radius:8px;cursor:pointer;font-size:15px}.opt:hover{background:var(--bg)}
+.opt input{width:18px;height:18px;min-height:0;padding:0;margin:0;border:0;accent-color:var(--red);flex:none}.opt span:first-of-type{flex:1}.opt .ct{color:var(--muted);font-size:13px}
+.mrow{display:flex;justify-content:space-between;gap:8px;padding:6px 4px 2px;border-top:1px solid var(--line);margin-top:4px;position:sticky;bottom:-6px;background:var(--card)}.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+@media(max-width:600px){.ms .menu{position:fixed;left:5vw;right:5vw;top:auto;bottom:12px;max-width:none;max-height:65vh}}
+.note{grid-column:1/-1}
+.fl{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}.fl input,.fl select{color:var(--ink)}
+.ed2{padding:20px}.ed2 h2{margin:0 0 6px;font-size:24px}
+@media(max-width:600px){.ff{grid-template-columns:1fr}}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+@media(max-width:600px){.dl{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<header><h1>My Pokémon card gallery</h1><p id="sum">Loading cards…</p></header>
+<div class="bar">
+<input id="q" type="search" placeholder="Search name, set, number, Pokédex # or card ref (8652-1)" aria-label="Search">
+<select id="lang" aria-label="Language"><option value="">All languages</option></select>
+<details class="ms" id="gen"><summary aria-label="Generation">All generations</summary><div class="menu" role="group" aria-label="Generations"></div></details>
+<details class="ms" id="kind"><summary aria-label="Card type">All card types</summary><div class="menu" role="group" aria-label="Card types"></div></details>
+<details class="ms" id="set"><summary aria-label="Set or pack">All sets</summary><div class="menu" role="group" aria-label="Sets"></div></details><details class="ms" id="rar"><summary aria-label="Rarity">All rarities</summary><div class="menu" role="group" aria-label="Rarities"></div></details>
+<select id="st" aria-label="Status"><option value="">All statuses</option><option>Matched</option><option>Needs your confirmation</option><option value="nophoto">Missing a picture</option><option value="removed">Removed cards</option></select>
+<select id="sort" aria-label="Sort"><option value="dex">Pokédex order</option><option value="v">Highest value</option><option value="ph">Binder order</option><option value="n">Name A–Z</option></select>
+<button type="button" class="btn" id="reset" hidden>Reset filters</button>
+<span class="count" id="cnt"></span>
+</div>
+<main class="grid" id="g"></main>
+<div id="toast" role="status" hidden style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#141414;color:#fff;padding:12px 18px;border-radius:10px;z-index:20;max-width:90vw;font-size:15px"></div>
+<dialog id="d"><button class="x" id="x" aria-label="Close">×</button><div class="dl" id="dc"></div></dialog>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+let BASE=[];let C=[];let EDIT={};let CUR=null;let DEL=new Set();let CROP={};let db=null;let SAMPLE=null;
+const pic=c=>{const k=CROP[c.id];if(k){const[x0,y0,x1,y1]=k,bw=x1-x0,bh=y1-y0,px=bw<1?x0/(1-bw)*100:0,py=bh<1?y0/(1-bh)*100:0;return `<div class="pic" role="img" aria-label="${esc(c.n)}" style="background-image:url(photos/${esc(c.f)}.jpg);background-size:${100/bw}% ${100/bh}%;background-position:${px}% ${py}%"></div>`}return `<div class="pic" role="img" aria-label="${esc(c.n)}" style="background-image:url(sp/s${c.sp|0}.jpg);background-size:1000% ${c.rows*100}%;background-position:${c.sx/9*100}% ${c.rows>1?c.sy/(c.rows-1)*100:0}%"></div>`};
+const ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>';
+const pw=c=>`<div class="pw">${pic(c)}${c.np?'<span class="np">No photo yet</span>':''}${DEL.has(c.id)||!c.ph?'':`<button class="cb" data-crop="${esc(c.id)}" aria-label="Adjust crop for ${esc(c.n)}" title="Adjust crop">${ICON}</button>`}</div>`;
+const refOf=q=>{const m=q.trim().match(/^#?(?:c-?|img[_ -]?)?(\d{4})\s*[-_#,./ ]\s*(?:pocket\s*)?(\d)$/i);return m?m[1]+'-'+m[2]:null};
+const money=v=>'$'+Number(v).toFixed(2);
+const FKEY='pkmnGalleryFilters.v1';
+function saveF(){const f={q:$('q').value,lang:$('lang').value,st:$('st').value,sort:$('sort').value,gen:[...SEL.gen],kind:[...SEL.kind],rar:[...SEL.rar],set:[...SEL.set]};
+  const active=f.q||f.lang||f.st||f.sort!=='dex'||f.gen.length||f.kind.length||f.rar.length;$('reset').hidden=!active;
+  try{localStorage.setItem(FKEY,JSON.stringify(f))}catch(e){}}
+function loadF(){let f=null;try{f=JSON.parse(localStorage.getItem(FKEY)||'null')}catch(e){}
+  if(!f||typeof f!=='object')return;
+  if(typeof f.q==='string')$('q').value=f.q;
+  $('sort').value='dex';
+  if(typeof f.st==='string'&&[...$('st').options].some(o=>o.value===f.st))$('st').value=f.st;
+  if(typeof f.lang==='string')$('lang').dataset.want=f.lang;
+  for(const k of ['gen','kind','rar','set'])if(Array.isArray(f[k]))for(const v of f[k])if(typeof v==='string')SEL[k].add(v)}
+function resetF(){$('q').value='';$('lang').value='';$('st').value='';$('sort').value='dex';SEL.gen.clear();SEL.kind.clear();SEL.rar.clear();SEL.set.clear();
+  for(const id of ['gen','kind','rar','set']){$(id).querySelectorAll('input').forEach(i=>i.checked=false);msLabel(id);$(id).open=false}
+  render();toast('Filters reset.')}
+function render(){
+  const ref=refOf($('q').value),q=ref?'':$('q').value.trim().toLowerCase(),lg=$('lang').value,st=$('st').value,so=$('sort').value;
+  let L=C.filter(c=>(!lg||c.l===lg)&&(!SEL.gen.size||SEL.gen.has(genOf(c)))&&(!SEL.rar.size||SEL.rar.has(c.r||'__none'))&&(!SEL.set.size||SEL.set.has(c.s||'__none'))&&(!SEL.kind.size||kinds(c).some(k=>SEL.kind.has(k)))&&(st==='removed'?DEL.has(c.id):!DEL.has(c.id)&&(!st||(st==='nophoto'?c.np:c.st===st)))&&(ref?c.id===ref:(!q||[c.n,c.s,c.no,c.dx,c.r,c.p,c.ph,c.id].join(' ').toLowerCase().includes(q))));
+  const k={dex:(a,b)=>(a.dx||9999)-(b.dx||9999)||a.n.localeCompare(b.n),v:(a,b)=>b.v-a.v,n:(a,b)=>a.n.localeCompare(b.n),ph:(a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})}[so];
+  L.sort(k);
+  saveF();
+  $('cnt').textContent=(st==='removed'?L.length+' removed':L.length+' cards')+' · '+money(L.reduce((s,c)=>s+c.v,0));
+  $('g').innerHTML=L.map(c=>`<div class="pk" role="button" tabindex="0" data-id="${esc(c.id)}" id="c-${esc(c.id)}">${pw(c)}<b>${esc(c.n)}</b><span>${esc(c.s)}${c.no?' · '+esc(c.no):''}</span><span class="v"><span>${c.dx?'#'+esc(c.dx):'Trainer'}</span><span class="${c.st==='Matched'?'':'flag'}">${money(c.v)}</span></span></div>`).join('')||'<p>No cards match.</p>';
+}
+const FIELDS=[['n','Card','text'],['s','Set (pack)','text'],['no','Card #','text'],['r','Rarity','text'],['p','Printing','text'],['l','Language','text'],['dx','Pokédex #','number'],['v','Est. value (USD)','number'],['st','Status','status'],['nt','Notes','text']];
+function merge(){C=BASE.map(b=>{const e=EDIT[b.id];return e?Object.assign({},b,e.fields,{_e:e}):b});fillRar()}
+const KORDER=['Pokémon ex','Mega Evolution','Pokémon V','VMAX','VSTAR','Pokémon-GX','Pokémon-EX','Radiant','BREAK','Dark Pokémon','Light Pokémon',"Owner's Pokémon (Brock's, Team Rocket's…)",'Regular Pokémon','Trainer'];
+function kinds(c){const n=String(c.n||'').trim(),k=[];
+  if(c.dx===''||c.dx==null)return['Trainer'];
+  if(/ ex$/.test(n))k.push('Pokémon ex');
+  if(/^Mega /.test(n)||/^M /.test(n))k.push('Mega Evolution');
+  if(/ VMAX$/.test(n))k.push('VMAX');else if(/ VSTAR$/.test(n))k.push('VSTAR');else if(/ V$/.test(n))k.push('Pokémon V');
+  if(/-GX$| GX$/.test(n))k.push('Pokémon-GX');
+  if(/[- ]EX$/.test(n))k.push('Pokémon-EX');
+  if(/^Radiant /.test(n))k.push('Radiant');
+  if(/ BREAK$/.test(n))k.push('BREAK');
+  if(/^Dark /.test(n))k.push('Dark Pokémon');
+  if(/^Light /.test(n))k.push('Light Pokémon');
+  if(/^(Blaine|Brock|Erika|Giovanni|Koga|Lt\. Surge|Misty|Sabrina|Team Rocket|Ethan|Cynthia|Arven|Iono|Lillie|N|Hop|Marnie|Steven|Larry)'s /.test(n))k.push("Owner's Pokémon (Brock's, Team Rocket's…)");
+  if(!k.length)k.push('Regular Pokémon');
+  return k}
+const SEL={gen:new Set(),kind:new Set(),rar:new Set(),set:new Set()};
+const GENS=[[1,151,'Gen 1 · Kanto'],[152,251,'Gen 2 · Johto'],[252,386,'Gen 3 · Hoenn'],[387,493,'Gen 4 · Sinnoh'],[494,649,'Gen 5 · Unova'],[650,721,'Gen 6 · Kalos'],[722,809,'Gen 7 · Alola'],[810,905,'Gen 8 · Galar & Hisui'],[906,1025,'Gen 9 · Paldea']];
+function genOf(c){const d=Number(c.dx);if(!d)return 'g0';const i=GENS.findIndex(g=>d>=g[0]&&d<=g[1]);return i<0?'g0':'g'+(i+1)}
+const ALLLBL={gen:'All generations',kind:'All card types',rar:'All rarities',set:'All sets'},NAMES={gen:'generations',kind:'card types',rar:'rarities',set:'sets'};
+function fillMs(id,items){const box=$(id);if(!box)return;const m=box.querySelector('.menu');
+  for(const v of [...SEL[id]])if(!items.some(x=>x[0]===v))SEL[id].delete(v);
+  m.innerHTML=(id==='set'?'<input type="search" class="msq" placeholder="Search sets" aria-label="Search sets">':'')+items.map(([v,l,n])=>`<label class="opt"><input type="checkbox" value="${esc(v)}"${SEL[id].has(v)?' checked':''}><span>${esc(l)}</span><span class="ct">${n}</span></label>`).join('')+`<div class="mrow"><button type="button" class="btn sm" data-clear>Clear</button><button type="button" class="btn sm" data-done>Done</button></div>`;
+  msLabel(id)}
+function msLabel(id){const sm=$(id).querySelector('summary'),v=[...SEL[id]];
+  sm.textContent=!v.length?ALLLBL[id]:v.length===1?(v[0]==='__none'?(id==='set'?'Set not known':'Rarity not known yet'):id==='gen'?genLabel(v[0]):v[0]):v.length+' '+NAMES[id]}
+function genLabel(g){return g==='g0'?'Trainers (no generation)':GENS[Number(g.slice(1))-1][2]}
+function fillRar(){const gn={};for(const c of C){const g=genOf(c);gn[g]=(gn[g]||0)+1}
+  fillMs('gen',['g1','g2','g3','g4','g5','g6','g7','g8','g9','g0'].filter(g=>gn[g]).map(g=>[g,genLabel(g),gn[g]]));
+  const k={};for(const c of C)for(const x of kinds(c))k[x]=(k[x]||0)+1;
+  fillMs('kind',KORDER.filter(x=>k[x]).map(x=>[x,x,k[x]]));
+  const n={};let none=0;for(const c of C){if(c.r)n[c.r]=(n[c.r]||0)+1;else none++}
+  fillMs('rar',Object.keys(n).sort((a,b)=>a.localeCompare(b)).map(r=>[r,r,n[r]]).concat(none?[['__none','Not known yet',none]]:[]));
+  const sn={};let sx=0;for(const c of C){if(c.s)sn[c.s]=(sn[c.s]||0)+1;else sx++}
+  fillMs('set',Object.keys(sn).sort((a,b)=>a.localeCompare(b)).map(v=>[v,v,sn[v]]).concat(sx?[['__none','Set not known',sx]]:[]))}
+function open(id){
+  const c=C.find(x=>x.id===id);if(!c)return;
+  CUR=id;if(location.hash!=='#c-'+id){try{history.replaceState(null,'','#c-'+id)}catch(e){}}
+  $('dc').innerHTML=`${pw(c)}<div><h2>${esc(c.n)}</h2><table>
+  <tr><td>Set (pack)</td><td>${esc(c.s)}</td></tr><tr><td>Card #</td><td>${esc(c.no||'—')}</td></tr>
+  <tr><td>Rarity</td><td>${esc(c.r||'—')}</td></tr><tr><td>Printing</td><td>${esc(c.p)}</td></tr>
+  <tr><td>Language</td><td>${esc(c.l)}</td></tr><tr><td>Pokédex #</td><td>${esc(c.dx||'—')}</td></tr>
+  <tr><td>Est. value</td><td>${money(c.v)}</td></tr><tr><td>Status</td><td>${esc(c.st)}</td></tr>${c.np?'<tr><td>Picture</td><td>No photo yet'+(c.ph?' (showing a stand-in with the same artwork)':'')+'</td></tr>':''}${c.nt?`<tr><td>Notes</td><td>${esc(c.nt)}</td></tr>`:''}
+  <tr><td>Photo</td><td>${esc(c.ph)}, pocket ${esc(c.pos)}</td></tr><tr><td>Card ref</td><td>${esc(c.id)}</td></tr></table>
+  ${c._e?`<p class="note"><b>${c._e.synced?'Edited · copied to spreadsheet':'Edited · goes into your spreadsheet within about an hour'}</b></p>`:''}
+  <p><a href="${esc(c.u)}" target="_blank" rel="noopener">Look up on TCGplayer ↗</a></p>
+  <div class="acts" id="acts"></div><p class="note" id="dn"></p><p class="note">Picture is cropped from your binder photo, so edges may include part of a neighbouring pocket.</p></div>`;
+  acts(c,false);
+  if(!$('d').open)$('d').showModal();
+}
+function acts(c,confirming){
+  const gone=DEL.has(c.id),a=$('acts');
+  if(!db){a.innerHTML='<button class="btn del" disabled>Remove from gallery</button>';$('dn').textContent='Removing needs you to be signed in to claude.ai.';return}
+  $('dn').textContent='';
+  if(gone)a.innerHTML='<button class="btn go" data-a="restore">Restore this card</button>';
+  else if(confirming)a.innerHTML='<button class="btn go" data-a="yes">Yes, remove it</button><button class="btn" data-a="no">Cancel</button>';
+  else a.innerHTML=(SAMPLE&&c.st!=='Matched'?'<button class="btn go" data-a="match">Find a match</button>':'')+'<button class="btn" data-a="edit">Edit details</button><button class="btn del" data-a="ask">Remove from gallery</button>';
+  a.onclick=async e=>{const t=e.target.dataset.a;if(!t)return;
+    if(t==='crop')return editCrop(c);
+    if(t==='edit')return editDetails(c);
+    if(t==='match')return findMatch(c);
+    if(t==='ask')return acts(c,true);
+    if(t==='no')return acts(c,false);
+    a.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try{
+      const ref=db.collection('deleted').doc(c.id);
+      if(t==='yes'){await ref.set({name:c.n,photo:c.ph,pocket:c.pos,at:new Date().toISOString()});DEL.add(c.id);$('d').close();toast('Removed '+c.n+'. Find it under “Removed cards” to restore.')}
+      else{await ref.delete();DEL.delete(c.id);acts(c,false);toast('Restored '+c.n+'.')}
+      render();
+    }catch(err){acts(c,false);$('dn').textContent='Could not save that change. You may not have permission to edit this gallery.'}
+  };
+}
+function editCrop(c,quick){
+  if(!$('d').open)$('d').showModal();
+  let b=(CROP[c.id]||c.b).slice();
+  const maxW=Math.min(window.innerWidth*0.86,820),maxH=window.innerHeight*0.62;
+  const sw=Math.min(maxW,maxH*c.ar);
+  $('dc').innerHTML=`<div class="ed"><h2>Adjust crop: ${esc(c.n)}</h2><p class="note" style="margin:0 0 12px">Drag the yellow box onto the card. Drag a corner dot to resize it.</p>
+  <div class="stage" id="stage" style="width:${sw}px"><img id="ph" src="photos/${esc(c.f)}.jpg" alt="Full binder photo ${esc(c.ph)}" draggable="false"><div id="box"><span class="h tl"></span><span class="h br"></span></div></div>
+  <div class="acts"><button class="btn go" id="sv">Save crop</button><button class="btn" id="rs">Use automatic crop</button><button class="btn" id="cc">Cancel</button></div><p class="note" id="en"></p></div>`;
+  const st=$('stage'),bx=$('box');
+  const draw=()=>{bx.style.left=b[0]*100+'%';bx.style.top=b[1]*100+'%';bx.style.width=(b[2]-b[0])*100+'%';bx.style.height=(b[3]-b[1])*100+'%'};
+  draw();
+  const cl=(v,a,z)=>Math.max(a,Math.min(z,v));
+  let mode=null,sx=0,sy=0,b0=null;
+  bx.addEventListener('pointerdown',e=>{e.preventDefault();mode=e.target.classList.contains('tl')?'tl':e.target.classList.contains('br')?'br':'mv';sx=e.clientX;sy=e.clientY;b0=b.slice();bx.setPointerCapture(e.pointerId)});
+  bx.addEventListener('pointermove',e=>{if(!mode)return;const r=st.getBoundingClientRect(),dx=(e.clientX-sx)/r.width,dy=(e.clientY-sy)/r.height;
+    if(mode==='mv'){const w=b0[2]-b0[0],h=b0[3]-b0[1],x=cl(b0[0]+dx,0,1-w),y=cl(b0[1]+dy,0,1-h);b=[x,y,x+w,y+h]}
+    else{const asp=0.75*r.height/r.width;
+      if(mode==='br'){let w=cl(b0[2]-b0[0]+dx,0.05,1-b0[0]),h=w/asp;if(b0[1]+h>1){h=1-b0[1];w=h*asp}b=[b0[0],b0[1],b0[0]+w,b0[1]+h]}
+      else{let w=cl(b0[2]-b0[0]-dx,0.05,b0[2]),h=w/asp;if(b0[3]-h<0){h=b0[3];w=h*asp}b=[b0[2]-w,b0[3]-h,b0[2],b0[3]]}}
+    draw()});
+  const end=()=>{mode=null};bx.addEventListener('pointerup',end);bx.addEventListener('pointercancel',end);
+  const save=async del=>{$('sv').disabled=$('rs').disabled=true;try{const ref=db.collection('crops').doc(c.id);
+      if(del){await ref.delete();delete CROP[c.id]}else{const v=b.map(x=>Math.round(x*10000)/10000);await ref.set({b:v,name:c.n});CROP[c.id]=v}
+      render();if(quick)$('d').close();else open(c.id);toast(del?'Back to the automatic crop.':'Crop saved.')}
+    catch(err){$('sv').disabled=$('rs').disabled=false;$('en').textContent='Could not save the crop. You may not have permission to edit this gallery.'}};
+  $('sv').onclick=()=>save(false);$('rs').onclick=()=>save(true);$('cc').onclick=()=>quick?$('d').close():open(c.id);
+}
+function editDetails(c){
+  const base=BASE.find(b=>b.id===c.id);
+  const inp=([k,label,ty])=>{const v=c[k]??'';
+    if(ty==='status')return `<label class="fl">${label}<select data-k="${k}">${['Matched','Needs your confirmation'].map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select></label>`;
+    return `<label class="fl">${label}<input data-k="${k}" type="${ty==='number'?'number':'text'}"${ty==='number'?' step="any" min="0"':''} value="${esc(v)}"></label>`};
+  $('dc').innerHTML=`<div class="ed2"><h2>Edit details</h2><p class="note" style="margin:0 0 12px">${esc(c.ph)}, pocket ${esc(c.pos)} · ref ${esc(c.id)}</p>
+  <form id="ef" class="ff">${FIELDS.map(inp).join('')}
+  <div class="acts"><button class="btn go" type="submit">Save changes</button>${c._e?'<button class="btn" type="button" id="ur">Undo my edits</button>':''}<button class="btn" type="button" id="ec">Cancel</button></div>
+  <p class="note" id="ee"></p><p class="note">Saved edits show here straight away. Saved edits are copied into your spreadsheet automatically within about an hour. If the card is still unconfirmed, Claude looks for a match when you save.</p></form></div>`;
+  $('ec').onclick=()=>open(c.id);
+  if($('ur'))$('ur').onclick=async()=>{try{await db.collection('edits').doc(c.id).delete();delete EDIT[c.id];merge();render();open(c.id);toast('Edits undone.')}catch(e){$('ee').textContent='Could not undo. You may not have permission to edit this gallery.'}};
+  $('ef').onsubmit=async e=>{e.preventDefault();
+    const f={};for(const el of $('ef').querySelectorAll('[data-k]')){const k=el.dataset.k,ty=FIELDS.find(x=>x[0]===k)[2];let v=el.value.trim();
+      if(ty==='number'){if(v===''){v=k==='dx'?'':0}else{v=Number(v);if(!isFinite(v)||v<0){$('ee').textContent=FIELDS.find(x=>x[0]===k)[1]+' must be a number.';return}if(k==='dx')v=Math.round(v)}}
+      if(k==='n'&&!v){$('ee').textContent='Card name can’t be empty.';return}
+      if(String(v)!==String(base[k]??''))f[k]=v}
+    const btn=$('ef').querySelector('[type=submit]');btn.disabled=true;
+    try{const ref=db.collection('edits').doc(c.id);
+      if(!Object.keys(f).length){await ref.delete();delete EDIT[c.id]}
+      else{const doc={fields:f,photo:c.ph,pocket:c.pos,at:new Date().toISOString(),synced:false};await ref.set(doc);EDIT[c.id]=doc}
+      merge();render();const nc=C.find(x=>x.id===c.id);if(SAMPLE&&nc&&nc.st!=='Matched'){findMatch(nc);toast('Saved. Looking for a match…')}else{open(c.id);toast('Changes saved.')}}
+    catch(err){btn.disabled=false;$('ee').textContent='Could not save. You may not have permission to edit this gallery.'}};
+}
+function cardBlob(c){return new Promise((res,rej)=>{const b=CROP[c.id]||c.b;const im=new Image();im.onload=()=>{const W=im.naturalWidth,H=im.naturalHeight,x=b[0]*W,y=b[1]*H,w=(b[2]-b[0])*W,h=(b[3]-b[1])*H;const k=Math.min(1,1400/Math.max(w,h));const cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);cv.getContext('2d').drawImage(im,x,y,w,h,0,0,cv.width,cv.height);cv.toBlob(bl=>bl?res(bl):rej(new Error('blob')),'image/jpeg',0.9)};im.onerror=rej;im.src='photos/'+encodeURIComponent(c.f)+'.jpg'})}
+let MCTL=null;
+async function findMatch(c){
+  if(!SAMPLE)return;MCTL?.abort();const ctl=MCTL=new AbortController();
+  $('dc').innerHTML=`${pw(c)}<div><h2>Finding a match</h2><p class="note">${esc(c.n)} · ${esc(c.ph)}, pocket ${esc(c.pos)}</p><p id="mm">Looking at the card picture…</p><div class="acts"><button class="btn" id="mstop">Stop</button></div></div>`;
+  if(!$('d').open)$('d').showModal();
+  $('mstop').onclick=()=>{ctl.abort();open(c.id)};
+  const known=FIELDS.filter(([k])=>k!=='st'&&k!=='v').map(([k,l])=>`${l}: ${c[k]===''||c[k]==null?'(blank)':c[k]}`).join('\n');
+  const prompt=`You are matching a physical Pokémon trading card to its exact official Pokémon TCG printing. The attached image is a photo of ONE card cropped from a binder page (the crop may include edges of neighbouring cards; it may sit in a plastic sleeve under purple-ish light). The owner's current notes about this card:\n${known}\n\nRead everything visible: name, HP, attacks, the set symbol / set code and card number at the bottom (e.g. "SSP EN 086/191", "MEG 060/132", "45/100"), rarity symbol (● common, ◆ uncommon, ★ rare, ★★ double rare, gold/foil stars for illustration rares), language, holo or reverse-holo pattern, 1st Edition stamp. Treat the owner's notes as strong hints, especially anything they typed. Use your knowledge of official sets (English, Japanese and Chinese releases). Do not invent a number you cannot read or know; leave it "" and lower your confidence.\n\nReply with only JSON: {"name":"card name as printed (English)","set":"official set name","number":"collector number as printed, e.g. 086/191","rarity":"e.g. Common, Uncommon, Rare, Holo Rare, Double Rare, Illustration Rare","printing":"e.g. Regular, Reverse Holo, Holo, Unlimited, 1st Edition","language":"English|Japanese|Chinese (Simplified)|Chinese (Traditional)|...","dex":National Pokédex number or null for trainers,"confidence":"high|medium|low","why":"one short sentence on what you read on the card"}`;
+  try{const img=await cardBlob(c);
+    const r=await SAMPLE.json(prompt,{images:img,signal:ctl.signal,modelTier:'complex',cache:false});
+    if(ctl.signal.aborted)return;
+    if(!r||typeof r!=='object'||!r.name)throw{code:'invalid_json'};
+    const m={n:String(r.name||c.n),s:String(r.set||''),no:String(r.number||''),r:String(r.rarity||''),p:String(r.printing||''),l:String(r.language||c.l),dx:Number.isFinite(Number(r.dex))&&r.dex!==null?Math.round(Number(r.dex)):c.dx};
+    const conf=['high','medium','low'].includes(r.confidence)?r.confidence:'low';
+    const row=(l,k)=>`<tr><td>${l}</td><td>${esc(m[k]||'—')}${String(m[k]??'')!==String(c[k]??'')?' <b>(new)</b>':''}</td></tr>`;
+    $('dc').innerHTML=`${pw(c)}<div><h2>Possible match</h2><table>${row('Card','n')}${row('Set (pack)','s')}${row('Card #','no')}${row('Rarity','r')}${row('Printing','p')}${row('Language','l')}${row('Pokédex #','dx')}</table>
+    <p class="note">Confidence: <b>${esc(conf)}</b>${r.why?' · '+esc(String(r.why)):''}</p>
+    <div class="acts"><button class="btn go" id="muse">Use this match</button><button class="btn" id="mkeep">Keep as it was</button></div><p class="note" id="mme"></p>
+    <p class="note">Using it marks the card as Matched. Its value is looked up when it goes into your spreadsheet.</p></div>`;
+    $('mkeep').onclick=()=>open(c.id);
+    $('muse').onclick=async()=>{const base=BASE.find(b=>b.id===c.id);const prev=EDIT[c.id]?.fields||{};const f=Object.assign({},prev);
+      const nm=Object.assign({},m,{st:'Matched'});if(nm.s!==c.s||nm.no!==c.no)nm.nt=(c.nt?c.nt+'; ':'')+'Matched from photo by Claude ('+conf+' confidence)';
+      for(const k in nm){if(String(nm[k]??'')!==String(base[k]??''))f[k]=nm[k];else delete f[k]}
+      $('muse').disabled=true;
+      try{const ref=db.collection('edits').doc(c.id);const doc={fields:f,photo:c.ph,pocket:c.pos,at:new Date().toISOString(),synced:false,needsPrice:true};await ref.set(doc);EDIT[c.id]=doc;merge();render();open(c.id);toast('Match saved.')}
+      catch(e){$('muse').disabled=false;$('mme').textContent='Could not save. You may not have permission to edit this gallery.'}};
+  }catch(e){if(ctl.signal.aborted||e?.code==='cancelled')return;
+    const msg=e?.code==='not_granted'||e?.code==='sampling_disabled'?'Claude isn’t allowed to look at cards from this page, so no match was looked for.':e?.code==='rate_limited'?'Too many requests just now. Try “Find a match” again in a little while.':'Couldn’t find a match this time. You can try again with “Find a match”, or ask Claude in chat.';
+    if(e?.code==='not_granted'||e?.code==='sampling_disabled')SAMPLE=null;
+    if($('mm'))$('mm').textContent=msg;if($('mstop')){$('mstop').textContent='Back';$('mstop').onclick=()=>open(c.id)}}
+}
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,4000)}
+const cropClick=e=>{const k=e.target.closest('.cb');if(!k)return false;e.stopPropagation();const c=C.find(x=>x.id===k.dataset.crop);if(c){if(!db){toast('Adjusting crops needs you to be signed in to claude.ai.');return true}editCrop(c,!$('d').open)}return true};
+$('g').addEventListener('click',e=>{if(cropClick(e))return;const b=e.target.closest('.pk');if(b)open(b.dataset.id)});
+$('g').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('pk')){e.preventDefault();open(e.target.dataset.id)}});
+$('dc').addEventListener('click',e=>{cropClick(e)});
+$('x').addEventListener('click',()=>$('d').close());
+$('d').addEventListener('click',e=>{if(e.target===$('d'))$('d').close()});
+for(const id of ['gen','kind','set','rar']){const box=$(id);
+  box.addEventListener('input',e=>{if(!e.target.classList.contains('msq'))return;const q=e.target.value.trim().toLowerCase();box.querySelectorAll('.opt').forEach(o=>o.hidden=!!q&&!o.textContent.toLowerCase().includes(q))});
+  box.addEventListener('change',e=>{const cb=e.target;if(cb.type!=='checkbox')return;cb.checked?SEL[id].add(cb.value):SEL[id].delete(cb.value);msLabel(id);render()});
+  box.addEventListener('click',e=>{if(e.target.closest('[data-clear]')){SEL[id].clear();box.querySelectorAll('input').forEach(i=>i.checked=false);msLabel(id);render()}
+    if(e.target.closest('[data-done]'))box.open=false});
+  box.addEventListener('toggle',()=>{if(box.open)for(const o of ['gen','kind','set','rar'])if(o!==id)$(o).open=false})}
+document.addEventListener('click',e=>{for(const id of ['gen','kind','set','rar']){const b=$(id);if(b.open&&!b.contains(e.target))b.open=false}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['gen','kind','set','rar'])if($(id).open){$(id).open=false;$(id).querySelector('summary').focus()}});
+for(const id of ['lang','st','sort'])$(id).addEventListener('input',render);
+let lastRef=null;
+$('q').addEventListener('input',()=>{render();const r=refOf($('q').value);
+  if(r&&r!==lastRef){const c=C.find(x=>x.id===r);if(c){lastRef=r;if(DEL.has(r)){toast('That card is removed. Choose “Removed cards” to see it.')}else open(r)}else toast('No card with ref '+r+'.')}
+  if(!r)lastRef=null});
+loadF();
+$('reset').addEventListener('click',resetF);
+fetch('cards.json').then(r=>r.json()).then(j=>{BASE=j;merge();
+  const langs=[...new Set(C.map(c=>c.l))].sort();$('lang').innerHTML+=langs.map(l=>`<option>${esc(l)}</option>`).join('');
+  {const w=$('lang').dataset.want;if(w&&[...$('lang').options].some(o=>o.value===w))$('lang').value=w}
+  $('sum').textContent=C.length+' cards cropped from '+new Set(C.map(c=>c.f)).size+' binder photos · tap any card for details';
+  render();
+  fromHash();let tries=0;const iv=setInterval(()=>{fromHash();if(++tries>=60)clearInterval(iv)},500);
+}).catch(()=>{$('sum').textContent='Could not load the card list.'});
+(async()=>{try{
+  window.claude?.use?.('sample').then(async s=>{if(!s)return;try{const l=await s.limits();if(l&&l.images)SAMPLE=s}catch(e){}}).catch(()=>{});
+  db=await window.claude?.use?.('db');
+  if(!db)return;
+  const timer=setTimeout(()=>{},10000);
+  db.collection('edits').onSnapshot(snap=>{const o={};for(const d of snap.docs||[]){const v=d.data();if(v&&v.fields&&typeof v.fields==='object'){const f={};for(const[k]of FIELDS)if(k in v.fields)f[k]=k==='v'||k==='dx'?(v.fields[k]===''?'':Number(v.fields[k])||0):String(v.fields[k]);o[d.id]={fields:f,synced:!!v.synced}}}EDIT=o;merge();if(BASE.length)render()},()=>{});
+  db.collection('crops').onSnapshot(snap=>{const o={};for(const d of snap.docs||[]){const v=d.data()?.b;if(Array.isArray(v)&&v.length===4&&v.every(n=>typeof n==='number'&&n>=0&&n<=1))o[d.id]=v}CROP=o;if(C.length)render()},()=>{});
+  db.collection('deleted').onSnapshot(snap=>{clearTimeout(timer);DEL=new Set((snap.docs||[]).map(d=>d.id));if(C.length)render()},()=>clearTimeout(timer));
+}catch(e){db=null}})();
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));const m=h.match(/^c-?(\d{4})-(\d)$/);if(!m||!C.length)return;const id=m[1]+'-'+m[2];if(CUR===id&&$('d').open)return;if(C.some(x=>x.id===id)){open(id);const el=document.getElementById('c-'+id);if(el)el.scrollIntoView({block:'center'})}}
+window.addEventListener('hashchange',fromHash);window.addEventListener('popstate',fromHash);
+$('d').addEventListener('close',()=>{CUR=null;if(location.hash){try{history.replaceState(null,'',location.pathname)}catch(e){}}});
+}
+</script></body></html>
